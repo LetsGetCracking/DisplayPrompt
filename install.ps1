@@ -39,6 +39,20 @@ foreach ($f in 'updater.ps1', 'install.ps1', 'uninstall.ps1') {
 # Start at sign-in for every user
 Set-ItemProperty -Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'DisplayPrompt' -Value "`"$exe`""
 
+# Start menu entry for all users (opens the panel; if the app isn't running, starts it)
+try {
+    $lnkPath = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Display Prompt.lnk'
+    $shell = New-Object -ComObject WScript.Shell
+    $lnk = $shell.CreateShortcut($lnkPath)
+    $lnk.TargetPath = $exe
+    $lnk.Arguments = '--show'
+    $lnk.WorkingDirectory = $dest
+    $lnk.IconLocation = "$exe,0"
+    $lnk.Description = 'Choose how to use a connected monitor or projector'
+    $lnk.Save()
+    Write-Host "Added Display Prompt to the Start menu."
+} catch { Write-Host "Couldn't add the Start menu shortcut: $($_.Exception.Message)" }
+
 # ---- Auto-update task (runs as SYSTEM; any signed-in user may start it, but not change it) ----
 $updater = Join-Path $dest 'updater.ps1'
 if (Test-Path $updater) {

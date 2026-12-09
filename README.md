@@ -36,7 +36,7 @@ When someone connects a laptop to a projector, Windows often picks the wrong mod
 ## Features
 
 - **Pops up automatically** in the bottom-right corner when a new display is connected.
-- **Mirrors by default.** A newly connected screen switches to Mirroring, which is what most presenters want.
+- **Mirrors by default, on every screen.** A newly connected screen switches to Mirroring. Unlike Windows' own Duplicate, which only mirrors two screens, Display Prompt mirrors all of them (three or more).
 - **Best quality switch.** When mirroring, uses the highest resolution both screens support, and shows which one it picked.
 - **Arrange screens visually.** After choosing **Extended**, drag the numbered boxes around the main screen. They snap edge-to-edge, just like Windows Settings.
 - **Identifies each screen.** While you arrange, a large number appears in the bottom-left of every physical screen, and the one you're moving lights up blue.
@@ -95,7 +95,7 @@ The result is `publish\DisplayPrompt.exe`.
 
 | Action | How |
 |---|---|
-| Open the panel | Left-click the tray icon, or connect a screen |
+| Open the panel | Left-click the tray icon, open **Display Prompt** from Start, or connect a screen |
 | Pick a mode | Click one of the four tiles |
 | Arrange screens | Choose **Extended**, drag the boxes, then click **Apply** |
 | Dismiss | **Hide**, **Esc**, or wait 10 seconds |
@@ -131,6 +131,7 @@ The setting is remembered per user in `HKCU\Software\Ctrl+Alt+Elite\DisplayPromp
 | Panel doesn't appear | Wait a few seconds: the app refreshes itself after display changes. If it still doesn't, right-click the tray icon, then **Restart Display Prompt** |
 | Panel doesn't pop up when a screen is connected | It only appears when the number of connected screens *goes up*. Use the tray icon. |
 | Not updating | Check `C:\ProgramData\Ctrl+Alt+Elite\DisplayPrompt\update.log`, and that the [latest release](../../releases/latest) has a `.zip` and a `.zip.sha256` |
+| A screen stays extended when mirroring | The panel says when a screen can't be mirrored by the graphics hardware (common with USB display adapters and some docks). Connect that screen directly to the laptop, or use **Extended** |
 | Something else odd | Check the log: **Win + R** → `notepad %LOCALAPPDATA%\DisplayPrompt\log.txt` |
 
 When reporting a bug, please [open an issue](../../issues) and include the last 20 lines of the log.

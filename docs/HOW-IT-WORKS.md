@@ -44,6 +44,9 @@ Display Prompt is a single **WPF** app on **.NET 8**. It has no main window: it 
 ### Switching modes
 `SetDisplayConfig(0, null, 0, null, SDC_APPLY | SDC_TOPOLOGY_*)` asks Windows to apply its own saved configuration for that topology, exactly like Win + P. This is more reliable than building display paths by hand, because Windows already knows each monitor's preferred settings.
 
+### Mirroring three or more screens
+Windows' built-in clone topology (what Win + P → Duplicate uses) only duplicates two screens, leaving any others extended. For Mirroring, `DisplayManager.MirrorAll` builds the configuration itself: it reads every possible source-to-screen route (`QueryDisplayConfig` with `QDC_ALL_PATHS`), finds the main screen's source (the one at position 0,0), and connects every connected screen to that same source. It asks Windows to validate the result first, then applies it, letting Windows choose the best modes. A screen with no route to that source (usually one on a different graphics adapter, such as a USB display adapter) can't be mirrored; the panel says so. If Windows rejects the whole set, the app falls back to the standard Duplicate.
+
 ### Detecting a *new* display
 Windows sends several display messages for a single plug-in, and also sends them when the resolution changes. The watcher waits for 1.5 seconds of quiet, then only reacts if the number of **connected** displays (including inactive ones) went up. That stops the panel from popping up when someone just changes the resolution.
 

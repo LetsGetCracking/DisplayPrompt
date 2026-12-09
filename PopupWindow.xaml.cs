@@ -311,17 +311,26 @@ namespace DisplayPrompt
                 return;
             }
 
-            if (mode == DisplayMode.Mirror && AppSettings.BestQuality)
+            if (mode == DisplayMode.Mirror)
             {
-                string res = await Task.Run(() =>
+                string res = null;
+                if (AppSettings.BestQuality)
                 {
-                    System.Threading.Thread.Sleep(800); // let Windows finish switching to mirror
-                    return DisplayLayout.SetBestMirrorResolution();
-                });
-                if (res != null)
+                    res = await Task.Run(() =>
+                    {
+                        System.Threading.Thread.Sleep(800); // let Windows finish switching to mirror
+                        return DisplayLayout.SetBestMirrorResolution();
+                    });
+                }
+
+                // Tell people if a screen couldn't join the mirror
+                string note = DisplayManager.LastMirrorNote;
+                string msg = res != null ? $"Mirroring at {res} (best quality)" : null;
+                if (note != null) msg = msg == null ? note : msg + "\n" + note;
+                if (msg != null)
                 {
-                    ShowStatus($"Mirroring at {res} (best quality)");
-                    await Task.Delay(1800); // give people a moment to read it
+                    ShowStatus(msg);
+                    await Task.Delay(note != null ? 4000 : 1800); // give people a moment to read it
                 }
                 HideAnimated();
                 return;

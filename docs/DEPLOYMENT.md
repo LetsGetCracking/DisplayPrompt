@@ -9,6 +9,7 @@ A guide for IT staff rolling Display Prompt out to classrooms, meeting rooms or 
 | App | `C:\Program Files\Ctrl+Alt+Elite\DisplayPrompt\DisplayPrompt.exe` (one self-contained file, about 150 MB) |
 | Start at sign-in (all users) | `HKLM\Software\Microsoft\Windows\CurrentVersion\Run` → `DisplayPrompt` |
 | Per-user setting | `HKCU\Software\Ctrl+Alt+Elite\DisplayPrompt` → `BestQuality` (DWORD, default 1) |
+| Start menu entry | `C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Display Prompt.lnk` (opens the panel) |
 | Per-user log | `%LocalAppData%\DisplayPrompt\log.txt` |
 | Updater script | `C:\Program Files\Ctrl+Alt+Elite\DisplayPrompt\updater.ps1` |
 | Update task | Task Scheduler → `\Ctrl+Alt+Elite\DisplayPrompt Update` (runs as SYSTEM) |

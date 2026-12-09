@@ -21,7 +21,10 @@ namespace DisplayPrompt
         // Display changes right after start-up are echoes of the change that caused the restart
         private static readonly TimeSpan IgnoreChangesAfterStart = TimeSpan.FromSeconds(8);
 
+        private const string ShowEventName = @"Local\CtrlAltElite.DisplayPrompt.Show";
+
         private Mutex _mutex;
+        private EventWaitHandle _showEvent;
         private System.Windows.Forms.NotifyIcon _tray;
         private DisplayWatcher _watcher;
         private PopupWindow _popup;
@@ -61,13 +64,25 @@ namespace DisplayPrompt
             _mutex = new Mutex(true, @"Local\CtrlAltElite.DisplayPrompt", out bool firstInstance);
             if (!firstInstance)
             {
+                // Already running (e.g. opened again from Start): ask that copy to show its panel
+                try { using (var ev = EventWaitHandle.OpenExisting(ShowEventName)) ev.Set(); } catch { }
                 Shutdown();
                 return;
             }
 
+            // Listen for "show the panel" requests from a second launch
+            _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+            ThreadPool.RegisterWaitForSingleObject(_showEvent, (state, timedOut) =>
+            {
+                if (_restarting) return;
+                Log.Write("Opened again - showing the panel");
+                Dispatcher.BeginInvoke(new Action(ShowPopup));
+            }, null, -1, false);
+
             _isRetry = HasArg(e.Args, "--retry");
             Log.Write($"Started (v{Updater.RunningVersion})" + (e.Args.Length > 0 ? " args: " + string.Join(" ", e.Args) : ""));
             CreateTrayIcon();
+            EnsureStartMenuShortcut();
 
             _watcher = new DisplayWatcher();
             _watcher.NewDisplayConnected += OnNewDisplayConnected;
@@ -111,6 +126,10 @@ namespace DisplayPrompt
                     if (res != null) info = $"Mirroring at {res} (best quality)";
                     Log.Write("Mirror resolution: " + (res ?? "unchanged"));
                 }
+
+                // Tell people if a screen couldn't join the mirror
+                string note = DisplayManager.LastMirrorNote;
+                if (note != null) info = info == null ? note : info + "\n" + note;
 
                 // Wait until Windows has finished rearranging the screens
                 await WaitForQuietAsync(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(12));
@@ -157,6 +176,44 @@ namespace DisplayPrompt
             await WaitForQuietAsync(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(8));
             ShowPopup();
             if (!string.IsNullOrEmpty(info)) _popup?.ShowInfo(info);
+        }
+
+        // ================= Start menu =================
+
+        /// <summary>
+        /// Make sure "Display Prompt" is in the Start menu. install.ps1 adds it for all users;
+        /// if it's missing (e.g. a PC that got this version through auto-update), add it for this user.
+        /// The shortcut passes --show, so opening it shows the panel.
+        /// </summary>
+        private static void EnsureStartMenuShortcut()
+        {
+            try
+            {
+                string exe = Updater.InstalledExePath;
+                string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+                if (!File.Exists(exe) || !exe.StartsWith(programFiles, StringComparison.OrdinalIgnoreCase)) return;
+
+                const string name = "Display Prompt.lnk";
+                string common = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), name);
+                string user = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), name);
+                if (File.Exists(common) || File.Exists(user)) return;
+
+                Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+                if (shellType == null) return;
+                dynamic shell = Activator.CreateInstance(shellType);
+                dynamic lnk = shell.CreateShortcut(user);
+                lnk.TargetPath = exe;
+                lnk.Arguments = "--show";
+                lnk.WorkingDirectory = Path.GetDirectoryName(exe);
+                lnk.IconLocation = exe + ",0";
+                lnk.Description = "Choose how to use a connected monitor or projector";
+                lnk.Save();
+                Log.Write("Added Display Prompt to the Start menu");
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Couldn't add the Start menu shortcut: " + ex.Message);
+            }
         }
 
         // ================= Tray =================

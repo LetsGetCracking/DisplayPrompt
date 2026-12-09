@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.0
+- **Mirroring now includes every screen.** Windows' own Duplicate (and Win + P) only mirrors two screens; with three or more, the rest were left extended. Display Prompt now connects every connected screen to the main screen's picture.
+  - If a screen genuinely can't be mirrored by the graphics hardware (for example, one on a USB display adapter), the panel says so instead of leaving it out silently.
+  - "Mirroring" is only highlighted when all screens are mirrored.
+- **Display Prompt is in the Start menu.** The installer adds it for all users, and the app adds it for the current user if it's missing (for PCs that got this version through auto-update).
+- **Opening it again shows the panel.** Launching Display Prompt from Start while it's already running opens the panel instead of doing nothing.
+
 ## 1.10.0
 - **Automatic updates from GitHub.** Every time the app starts, it asks the updater to check for a newer release. The updater also checks 3 minutes after boot and once a day.
   - Updates are installed by a scheduled task running as SYSTEM, so users don't need admin rights and see no prompts.
