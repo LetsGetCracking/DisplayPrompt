@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.11.5
+- **Fixed:** the panel appeared in the middle of the right side for a moment, then jumped to the bottom-right corner. It now waits out of view until it's been placed in the corner.
+
 ## 1.11.4
 - **Fixed:** the resolution under **Best quality** was only half drawn when the panel opened (you had to toggle the switch to see it). It's now filled in before the panel appears, the panel simply fades in (no slide), and it's fully redrawn once settled.
 

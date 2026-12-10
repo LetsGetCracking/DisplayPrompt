@@ -61,7 +61,11 @@ namespace DisplayPrompt
                 StartCountdown();
             };
             SourceInitialized += (s, e) =>
-                WindowStyling.ApplyRoundedDark(new WindowInteropHelper(this).Handle, 0x3A, 0x3D, 0x46);
+            {
+                IntPtr hwnd = new WindowInteropHelper(this).Handle;
+                WindowStyling.ApplyRoundedDark(hwnd, 0x3A, 0x3D, 0x46);
+                ParkOutOfView(hwnd);
+            };
             SizeChanged += (s, e) => Reposition();
             DpiChanged += (s, e) => Reposition();
             LocationChanged += (s, e) => EnsureOnScreen();
@@ -165,6 +169,7 @@ namespace DisplayPrompt
 
                 SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0,
                     SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                _placed = true;
 
                 GetWindowRect(hwnd, out RECT after);
                 Log.Write($"Popup placed: wanted {x},{y} size {w}x{h}; actual {after.Left},{after.Top}-" +
@@ -177,6 +182,27 @@ namespace DisplayPrompt
             {
                 Log.Write("Reposition failed: " + ex.Message);
             }
+        }
+
+        /// <summary>
+        /// Before the panel is first shown, park it just below the main screen (out of view, but on the
+        /// main screen's side so it already has the right scaling). Reposition then moves it into the corner,
+        /// so it never appears somewhere else first.
+        /// </summary>
+        private void ParkOutOfView(IntPtr hwnd)
+        {
+            try
+            {
+                IntPtr mon = MonitorFromPoint(new POINT { X = 0, Y = 0 }, MONITOR_DEFAULTTOPRIMARY);
+                var mi = new MONITORINFO { cbSize = Marshal.SizeOf(typeof(MONITORINFO)) };
+                if (mon == IntPtr.Zero || !GetMonitorInfo(mon, ref mi)) return;
+                // Below every screen (not just the main one), lined up with the main screen's right edge
+                int virtualBottom = GetSystemMetrics(SM_YVIRTUALSCREEN) + GetSystemMetrics(SM_CYVIRTUALSCREEN);
+                int y = Math.Max(mi.rcMonitor.Bottom, virtualBottom) + 200;
+                SetWindowPos(hwnd, IntPtr.Zero, mi.rcMonitor.Right - 700, y, 0, 0,
+                    SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+            catch { }
         }
 
         /// <summary>True if the whole panel is inside the main screen's visible area.</summary>
@@ -206,7 +232,7 @@ namespace DisplayPrompt
             try
             {
                 IntPtr hwnd = new WindowInteropHelper(this).Handle;
-                if (hwnd == IntPtr.Zero || _closing) return;
+                if (hwnd == IntPtr.Zero || _closing || !_placed) return; // not placed in the corner yet
                 if (!GetPrimaryWorkArea(out RECT wa) || !GetWindowRect(hwnd, out RECT r)) return;
 
                 int w = r.Right - r.Left, h = r.Bottom - r.Top;
@@ -609,6 +635,8 @@ namespace DisplayPrompt
 
         public bool IsClosing => _closing;
 
+        private bool _placed; // true once the panel has been moved into the corner
+
         private DispatcherTimer _closeFallback;
         private bool _closed;
 
@@ -655,6 +683,10 @@ namespace DisplayPrompt
 
         private const uint SPI_GETWORKAREA = 0x0030;
         private const uint MONITOR_DEFAULTTOPRIMARY = 0x1;
+        private const int SM_YVIRTUALSCREEN = 77;
+        private const int SM_CYVIRTUALSCREEN = 79;
+
+        [DllImport("user32.dll")] private static extern int GetSystemMetrics(int nIndex);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct POINT { public int X, Y; }
