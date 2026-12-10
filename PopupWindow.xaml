@@ -243,7 +243,7 @@
     <!-- Normal (non see-through) window: Windows 11 draws the rounded corners and border -->
     <Grid x:Name="Root" Opacity="0">
         <Grid.RenderTransform>
-            <TranslateTransform x:Name="Slide" Y="8"/>
+            <TranslateTransform x:Name="Slide" Y="0"/>
         </Grid.RenderTransform>
 
         <Border Background="{StaticResource CardBg}"

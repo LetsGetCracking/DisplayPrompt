@@ -49,6 +49,9 @@ namespace DisplayPrompt
             QualityToggle.IsChecked = AppSettings.BestQuality;
             _initializing = false;
 
+            // Fill in the resolution before the panel is first drawn
+            UpdateResolutionLabel();
+
             Loaded += (s, e) =>
             {
                 MarkCurrentMode();
@@ -287,6 +290,8 @@ namespace DisplayPrompt
 
                 ResolutionText.Text = res ?? "";
                 ResolutionText.Visibility = res != null ? Visibility.Visible : Visibility.Collapsed;
+                ResolutionText.InvalidateVisual();
+                Root?.InvalidateVisual();
             }
             catch { ResolutionText.Visibility = Visibility.Collapsed; }
         }
@@ -576,9 +581,9 @@ namespace DisplayPrompt
         {
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
             var dur = TimeSpan.FromMilliseconds(260);
+            // Fade in only (no slide): moving content left parts of the header undrawn on some PCs
+            Slide.Y = 0;
             Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, dur) { EasingFunction = ease });
-            Slide.BeginAnimation(TranslateTransform.YProperty,
-                new DoubleAnimation(8, 0, dur) { EasingFunction = ease });
 
             // Safety net: if Windows pauses drawing (e.g. mid display switch), the fade-in can stall
             // and leave an invisible panel. Force it fully visible shortly after.
@@ -591,7 +596,13 @@ namespace DisplayPrompt
                 Root.Opacity = 1;
                 Slide.BeginAnimation(TranslateTransform.YProperty, null);
                 Slide.Y = 0;
+                UpdateResolutionLabel();
                 Reposition();
+
+                // Redraw the whole panel once it has settled
+                UpdateLayout();
+                Root.InvalidateVisual();
+                InvalidateVisual();
             };
             settle.Start();
         }

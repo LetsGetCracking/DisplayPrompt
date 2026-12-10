@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.11.4
+- **Fixed:** the resolution under **Best quality** was only half drawn when the panel opened (you had to toggle the switch to see it). It's now filled in before the panel appears, the panel simply fades in (no slide), and it's fully redrawn once settled.
+
 ## 1.11.3
 - The resolution under **Best quality** now shows whenever the switch is on (in any mode), as soon as the panel opens, and updates by itself when the screens change.
 - Removed the "Mirroring at …" and "Best quality on/off" messages at the bottom of the panel. Only the warning when a screen can't be mirrored remains there.
