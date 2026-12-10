@@ -112,6 +112,60 @@ namespace DisplayPrompt
 
         private static string Describe(DEVMODE d) => $"{d.dmPelsWidth} × {d.dmPelsHeight}";
 
+        /// <summary>
+        /// After switching to mirror with Best quality on: if the switch already used the best
+        /// resolution (one switch), just report it; otherwise fall back to setting it now.
+        /// </summary>
+        public static string FinishBestQualityMirror()
+        {
+            string done = DisplayManager.TakeMirrorResolution();
+            if (done != null) return done;
+            System.Threading.Thread.Sleep(800); // let Windows finish switching to mirror
+            return SetBestMirrorResolution();
+        }
+
+        /// <summary>
+        /// Highest resolution every connected screen supports, read while each screen still has
+        /// its own picture (i.e. not already mirrored). False if that can't be worked out.
+        /// </summary>
+        public static bool GetBestCommonResolution(out int width, out int height)
+        {
+            width = height = 0;
+            try
+            {
+                var devices = new List<string>();
+                var dd = new DISPLAY_DEVICE { cb = Marshal.SizeOf(typeof(DISPLAY_DEVICE)) };
+                for (uint i = 0; EnumDisplayDevices(null, i, ref dd, 0); i++)
+                {
+                    if ((dd.StateFlags & DISPLAY_DEVICE_ATTACHED_TO_DESKTOP) != 0) devices.Add(dd.DeviceName);
+                    dd = new DISPLAY_DEVICE { cb = Marshal.SizeOf(typeof(DISPLAY_DEVICE)) };
+                }
+
+                // Every connected screen must be on and separate, or we can't see its own modes
+                if (devices.Count < 2 || devices.Count < DisplayManager.GetConnectedDisplayCount()) return false;
+
+                HashSet<(int, int)> common = null;
+                foreach (var dev in devices)
+                {
+                    var sizes = new HashSet<(int, int)>();
+                    var dm = NewDevMode();
+                    for (int m = 0; EnumDisplaySettingsEx(dev, m, ref dm, 0); m++)
+                    {
+                        if (dm.dmBitsPerPel == 32) sizes.Add((dm.dmPelsWidth, dm.dmPelsHeight));
+                        dm = NewDevMode();
+                    }
+                    if (common == null) common = sizes; else common.IntersectWith(sizes);
+                }
+                if (common == null || common.Count == 0) return false;
+
+                var best = common.OrderByDescending(s => (long)s.Item1 * s.Item2).First();
+                width = best.Item1;
+                height = best.Item2;
+                return true;
+            }
+            catch { return false; }
+        }
+
         // ---------- Write positions ----------
 
         public static bool ApplyPositions(IEnumerable<MonitorInfo> monitors)

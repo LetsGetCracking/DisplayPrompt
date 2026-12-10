@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.1
+- **Faster mirroring with Best quality.** The app now works out the best resolution before switching, so the screens switch once instead of twice (one round of black screens instead of two).
+- Choosing the mode the screens are already in no longer makes them switch.
+
 ## 1.11.0
 - **Mirroring now includes every screen.** Windows' own Duplicate (and Win + P) only mirrors two screens; with three or more, the rest were left extended. Display Prompt now connects every connected screen to the main screen's picture.
   - If a screen genuinely can't be mirrored by the graphics hardware (for example, one on a USB display adapter), the panel says so instead of leaving it out silently.

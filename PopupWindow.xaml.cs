@@ -316,11 +316,7 @@ namespace DisplayPrompt
                 string res = null;
                 if (AppSettings.BestQuality)
                 {
-                    res = await Task.Run(() =>
-                    {
-                        System.Threading.Thread.Sleep(800); // let Windows finish switching to mirror
-                        return DisplayLayout.SetBestMirrorResolution();
-                    });
+                    res = await Task.Run(() => DisplayLayout.FinishBestQualityMirror());
                 }
 
                 // Tell people if a screen couldn't join the mirror

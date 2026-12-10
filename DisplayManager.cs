@@ -37,6 +37,17 @@ namespace DisplayPrompt
         /// </summary>
         public static string LastMirrorNote { get; private set; }
 
+        // Resolution the last mirror switch already used (Best quality in one step), or null
+        private static string _mirrorResolution;
+
+        /// <summary>Returns, and clears, the resolution the last mirror switch already applied.</summary>
+        public static string TakeMirrorResolution()
+        {
+            string r = _mirrorResolution;
+            _mirrorResolution = null;
+            return r;
+        }
+
         private const int ERROR_SUCCESS = 0;
         private const int ERROR_INSUFFICIENT_BUFFER = 122;
 
@@ -53,10 +64,28 @@ namespace DisplayPrompt
                 default: return false;
             }
 
+            if (mode == DisplayMode.Mirror) { LastMirrorNote = null; _mirrorResolution = null; }
+
+            // Already in that mode: don't make the screens go black for nothing
+            if (GetCurrentMode() == mode)
+            {
+                Log.Write($"Already in {mode} - no switch needed");
+                return true;
+            }
+
             if (mode == DisplayMode.Mirror)
             {
                 LastMirrorNote = null;
-                if (MirrorAll()) return true;
+                _mirrorResolution = null;
+
+                // Best quality: work out the resolution first so the screens switch only once
+                int w = 0, h = 0;
+                if (AppSettings.BestQuality && DisplayLayout.GetBestCommonResolution(out w, out h))
+                    Log.Write($"Best common resolution: {w} x {h}");
+                else
+                    w = h = 0;
+
+                if (MirrorAll((uint)w, (uint)h)) return true;
                 Log.Write("Mirror-all not possible - using Windows' standard duplicate");
             }
 
@@ -149,7 +178,7 @@ namespace DisplayPrompt
         /// Windows' own "Duplicate" only mirrors two screens. This connects every connected
         /// screen to the main screen's picture. Returns false if Windows wouldn't accept it.
         /// </summary>
-        private static bool MirrorAll()
+        private static bool MirrorAll(uint width, uint height)
         {
             try
             {
@@ -191,6 +220,37 @@ namespace DisplayPrompt
                 if (paths.Count < 2) return false;
 
                 var arr = paths.ToArray();
+
+                // One step: mirror at the chosen resolution (main picture's size supplied, Windows fills the rest)
+                if (width > 0 && height > 0)
+                {
+                    var withMode = paths.ToArray();
+                    for (int i = 0; i < withMode.Length; i++) withMode[i].sourceInfo.modeInfoIdx = 0;
+                    var srcMode = new DISPLAYCONFIG_MODE_INFO
+                    {
+                        infoType = DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE,
+                        id = main.sourceInfo.id,
+                        adapterId = main.sourceInfo.adapterId,
+                        sourceWidth = width,
+                        sourceHeight = height,
+                        pixelFormat = 4, // 32 bits per pixel
+                        positionX = 0,
+                        positionY = 0
+                    };
+                    var modeArr = new[] { srcMode };
+                    uint f1 = SDC_USE_SUPPLIED_DISPLAY_CONFIG | SDC_ALLOW_CHANGES | SDC_SAVE_TO_DATABASE;
+                    int v1 = SetDisplayConfig((uint)withMode.Length, withMode, 1, modeArr, f1 | SDC_VALIDATE);
+                    if (v1 == ERROR_SUCCESS &&
+                        SetDisplayConfig((uint)withMode.Length, withMode, 1, modeArr, f1 | SDC_APPLY) == ERROR_SUCCESS)
+                    {
+                        _mirrorResolution = $"{width} × {height}";
+                        Log.Write($"Mirror all: applied in one step at {width} x {height}");
+                        SetNote(cannot);
+                        return true;
+                    }
+                    Log.Write($"Mirror all: one-step switch at {width} x {height} not accepted ({v1}) - using two steps");
+                }
+
                 uint[] attempts =
                 {
                     SDC_TOPOLOGY_SUPPLIED | SDC_ALLOW_PATH_ORDER_CHANGES,
@@ -205,10 +265,7 @@ namespace DisplayPrompt
                     if (r != ERROR_SUCCESS) { Log.Write($"Mirror all: flags 0x{f:X} failed to apply ({r})"); continue; }
 
                     Log.Write($"Mirror all: applied with flags 0x{f:X}");
-                    if (cannot > 0)
-                        LastMirrorNote = cannot == 1
-                            ? "1 screen can't be mirrored by this graphics hardware, so it shows as an extra screen."
-                            : $"{cannot} screens can't be mirrored by this graphics hardware, so they show as extra screens.";
+                    SetNote(cannot);
                     return true;
                 }
                 return false;
@@ -218,6 +275,14 @@ namespace DisplayPrompt
                 Log.Write("Mirror all failed: " + ex.Message);
                 return false;
             }
+        }
+
+        private static void SetNote(int cannot)
+        {
+            if (cannot > 0)
+                LastMirrorNote = cannot == 1
+                    ? "1 screen can't be mirrored by this graphics hardware, so it shows as an extra screen."
+                    : $"{cannot} screens can't be mirrored by this graphics hardware, so they show as extra screens.";
         }
 
         /// <summary>After Windows' standard duplicate, note any connected screen that isn't mirrored.</summary>
