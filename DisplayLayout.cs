@@ -112,6 +112,15 @@ namespace DisplayPrompt
 
         private static string Describe(DEVMODE d) => $"{d.dmPelsWidth} × {d.dmPelsHeight}";
 
+        /// <summary>Current resolution of the main screen, e.g. "1920 × 1080", or null.</summary>
+        public static string GetCurrentResolution()
+        {
+            string device = GetPrimaryDeviceName();
+            if (device == null) return null;
+            var cur = NewDevMode();
+            return EnumDisplaySettingsEx(device, ENUM_CURRENT_SETTINGS, ref cur, 0) ? Describe(cur) : null;
+        }
+
         /// <summary>
         /// After switching to mirror with Best quality on: if the switch already used the best
         /// resolution (one switch), just report it; otherwise fall back to setting it now.

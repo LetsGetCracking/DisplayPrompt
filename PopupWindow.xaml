@@ -258,10 +258,17 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <ToggleButton x:Name="QualityToggle" Grid.Column="2" Style="{StaticResource QualityToggle}"
-                                  VerticalAlignment="Top" Margin="8,0,0,0"
-                                  Checked="QualityToggle_Changed" Unchecked="QualityToggle_Changed"
-                                  ToolTip="When mirroring, use the highest resolution both screens support"/>
+                    <StackPanel x:Name="QualityPanel" Grid.Column="2" VerticalAlignment="Top" Margin="8,0,0,0">
+                        <ToggleButton x:Name="QualityToggle" Style="{StaticResource QualityToggle}"
+                                      Checked="QualityToggle_Changed" Unchecked="QualityToggle_Changed"
+                                      ToolTip="When mirroring, use the highest resolution all screens support"/>
+                        <!-- Current mirror resolution (shown while mirroring with Best quality on) -->
+                        <TextBlock x:Name="ResolutionText" Visibility="Collapsed"
+                                   HorizontalAlignment="Center" Margin="0,5,0,0"
+                                   FontSize="11.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondary}"
+                                   ToolTip="Resolution all screens are mirroring at"/>
+                    </StackPanel>
                     <Border Width="40" Height="40" CornerRadius="10" Background="#1F4F8CFF" VerticalAlignment="Center">
                         <Image Source="pack://application:,,,/app.png" Width="30" Height="30"
                                RenderOptions.BitmapScalingMode="HighQuality"/>

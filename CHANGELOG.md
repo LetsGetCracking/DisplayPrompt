@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.2
+- While mirroring with **Best quality** on, the current resolution (e.g. `1920 × 1080`) is shown under the switch.
+- The panel no longer jumps around while Windows briefly reports a tiny window size during a display switch.
+
 ## 1.11.1
 - **Faster mirroring with Best quality.** The app now works out the best resolution before switching, so the screens switch once instead of twice (one round of black screens instead of two).
 - Choosing the mode the screens are already in no longer makes them switch.

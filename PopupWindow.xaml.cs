@@ -52,6 +52,7 @@ namespace DisplayPrompt
             Loaded += (s, e) =>
             {
                 MarkCurrentMode();
+                UpdateResolutionLabel();
                 Reposition();
                 AnimateIn();
                 StartCountdown();
@@ -150,6 +151,7 @@ namespace DisplayPrompt
                 if (!GetPrimaryWorkArea(out RECT wa)) return;
                 if (!GetWindowRect(hwnd, out RECT r)) return;
                 int w = r.Right - r.Left, h = r.Bottom - r.Top;
+                if (w < 100 || h < 100) return; // mid display switch - the size isn't real yet
 
                 // 12px gap from the screen edge and taskbar (scaled for this screen's DPI)
                 int gap = (int)Math.Round(12 * VisualTreeHelper.GetDpi(this).DpiScaleX);
@@ -264,6 +266,7 @@ namespace DisplayPrompt
 
             if (!on)
             {
+                UpdateResolutionLabel();
                 ShowStatus("Best quality off — Windows will choose the mirror resolution.");
                 return;
             }
@@ -275,12 +278,28 @@ namespace DisplayPrompt
                 ShowStatus("Finding the best resolution…");
                 string res = await Task.Run(() => DisplayLayout.SetBestMirrorResolution());
                 QualityToggle.IsEnabled = true;
+                UpdateResolutionLabel();
                 ShowStatus(res != null ? $"Mirroring at {res} (best quality)" : "Couldn't change the resolution.");
             }
             else
             {
                 ShowStatus("Best quality on — used next time you mirror.");
             }
+        }
+
+        /// <summary>Show the current resolution under the switch while mirroring with Best quality on.</summary>
+        private void UpdateResolutionLabel()
+        {
+            try
+            {
+                string res = null;
+                if (QualityToggle.IsChecked == true && DisplayManager.GetCurrentMode() == DisplayMode.Mirror)
+                    res = DisplayLayout.GetCurrentResolution();
+
+                ResolutionText.Text = res ?? "";
+                ResolutionText.Visibility = res != null ? Visibility.Visible : Visibility.Collapsed;
+            }
+            catch { ResolutionText.Visibility = Visibility.Collapsed; }
         }
 
         // ================= Mode selection =================
@@ -318,6 +337,9 @@ namespace DisplayPrompt
                 {
                     res = await Task.Run(() => DisplayLayout.FinishBestQualityMirror());
                 }
+
+                MarkCurrentMode();
+                UpdateResolutionLabel();
 
                 // Tell people if a screen couldn't join the mirror
                 string note = DisplayManager.LastMirrorNote;
@@ -385,7 +407,7 @@ namespace DisplayPrompt
             TitleText.Text = "Arrange displays";
             SubtitleText.Text = "Drag a screen to position it";
             HideStatus();
-            QualityToggle.Visibility = Visibility.Collapsed; // only applies to mirroring
+            QualityPanel.Visibility = Visibility.Collapsed; // only applies to mirroring
             ModePanel.Visibility = Visibility.Collapsed;
             CountdownTrack.Visibility = Visibility.Collapsed;
             ArrangePanel.Visibility = Visibility.Visible;
