@@ -119,7 +119,6 @@ namespace DisplayPrompt
                 if (AppSettings.BestQuality && DisplayManager.GetCurrentMode() == DisplayMode.Mirror)
                 {
                     string res = await Task.Run(() => DisplayLayout.FinishBestQualityMirror());
-                    if (res != null) info = $"Mirroring at {res} (best quality)";
                     Log.Write("Mirror resolution: " + (res ?? "unchanged"));
                 }
 

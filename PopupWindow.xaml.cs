@@ -133,7 +133,9 @@ namespace DisplayPrompt
             Dispatcher.BeginInvoke(new Action(async () =>
             {
                 await Task.Delay(500);
-                if (!_closing) Reposition();
+                if (_closing) return;
+                Reposition();
+                UpdateResolutionLabel();
             }));
         }
 
@@ -264,36 +266,23 @@ namespace DisplayPrompt
             bool on = QualityToggle.IsChecked == true;
             AppSettings.BestQuality = on;
 
-            if (!on)
+            if (on && DisplayManager.GetCurrentMode() == DisplayMode.Mirror)
             {
-                UpdateResolutionLabel();
-                ShowStatus("Best quality off — Windows will choose the mirror resolution.");
-                return;
-            }
-
-            // Already mirroring? Apply the best resolution straight away.
-            if (DisplayManager.GetCurrentMode() == DisplayMode.Mirror)
-            {
+                // Already mirroring: apply the best resolution straight away
                 QualityToggle.IsEnabled = false;
-                ShowStatus("Finding the best resolution…");
-                string res = await Task.Run(() => DisplayLayout.SetBestMirrorResolution());
+                await Task.Run(() => DisplayLayout.SetBestMirrorResolution());
                 QualityToggle.IsEnabled = true;
-                UpdateResolutionLabel();
-                ShowStatus(res != null ? $"Mirroring at {res} (best quality)" : "Couldn't change the resolution.");
             }
-            else
-            {
-                ShowStatus("Best quality on — used next time you mirror.");
-            }
+            UpdateResolutionLabel();
         }
 
-        /// <summary>Show the current resolution under the switch while mirroring with Best quality on.</summary>
+        /// <summary>Show the main screen's current resolution under the switch whenever Best quality is on.</summary>
         private void UpdateResolutionLabel()
         {
             try
             {
                 string res = null;
-                if (QualityToggle.IsChecked == true && DisplayManager.GetCurrentMode() == DisplayMode.Mirror)
+                if (QualityToggle.IsChecked == true)
                     res = DisplayLayout.GetCurrentResolution();
 
                 ResolutionText.Text = res ?? "";
@@ -343,12 +332,14 @@ namespace DisplayPrompt
 
                 // Tell people if a screen couldn't join the mirror
                 string note = DisplayManager.LastMirrorNote;
-                string msg = res != null ? $"Mirroring at {res} (best quality)" : null;
-                if (note != null) msg = msg == null ? note : msg + "\n" + note;
-                if (msg != null)
+                if (note != null)
                 {
-                    ShowStatus(msg);
-                    await Task.Delay(note != null ? 4000 : 1800); // give people a moment to read it
+                    ShowStatus(note);
+                    await Task.Delay(4000); // give people a moment to read it
+                }
+                else if (res != null)
+                {
+                    await Task.Delay(1200); // a moment to see the new resolution under the switch
                 }
                 HideAnimated();
                 return;

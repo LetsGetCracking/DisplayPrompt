@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.3
+- The resolution under **Best quality** now shows whenever the switch is on (in any mode), as soon as the panel opens, and updates by itself when the screens change.
+- Removed the "Mirroring at …" and "Best quality on/off" messages at the bottom of the panel. Only the warning when a screen can't be mirrored remains there.
+
 ## 1.11.2
 - While mirroring with **Best quality** on, the current resolution (e.g. `1920 × 1080`) is shown under the switch.
 - The panel no longer jumps around while Windows briefly reports a tiny window size during a display switch.
